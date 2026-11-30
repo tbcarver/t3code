@@ -12,6 +12,9 @@ export const ThreadTag = TrimmedNonEmptyString.check(
 );
 export type ThreadTag = typeof ThreadTag.Type;
 
+/** Set by a thread's agent when it needs a decision from the user; a user message clears it. */
+export const NEEDS_YOU_THREAD_TAG = "needs-you";
+
 /** Tags read back from storage or a peer. Lenient so a later tag rule never fails a whole thread. */
 export const StoredThreadTags = Schema.Array(Schema.String).pipe(
   Schema.catchDecoding(() => Effect.succeedSome([])),

@@ -34,6 +34,7 @@ import {
   type EnvironmentId,
   type EnvironmentMachineKind,
   type ScopedThreadRef,
+  NEEDS_YOU_THREAD_TAG,
 } from "@t3tools/contracts";
 
 import type { TimestampFormat } from "@t3tools/contracts/settings";
@@ -853,6 +854,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
   const status = resolveSidebarRowStatus({ ...thread, lastVisitedAt });
+  // Set by the thread's agent when it waits on a decision; it yields to Working while the agent runs.
+  const needsYou =
+    thread.source.tags?.includes(NEEDS_YOU_THREAD_TAG) === true &&
+    status !== "preparing" &&
+    status !== "working";
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
   const isWoke =
@@ -1473,6 +1479,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // The status takes the time's place, wherever the layout puts the time.
   const statusNode = pendingSync ? (
     <PendingSyncLabel />
+  ) : needsYou ? (
+    <span className="inline-flex items-center gap-1 font-semibold text-blue-700 dark:text-blue-400">
+      <span aria-hidden>✋</span>
+      {gt("Needs you", { $context: "sidebar thread status" })}
+    </span>
   ) : topStatus ? (
     isWokeStatus ? (
       <SharedTooltipTrigger
@@ -1952,6 +1963,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           />
         }
       >
+        {needsYou ? (
+          <span
+            aria-hidden
+            className="absolute inset-y-2 left-0 z-20 w-[3px] rounded-full bg-blue-700 dark:bg-blue-400"
+          />
+        ) : null}
         {/* Set through a class, not an inline height: without app CSS (browser tests), the
             unstyled contents would overflow a fixed height onto the next card. */}
         <div
