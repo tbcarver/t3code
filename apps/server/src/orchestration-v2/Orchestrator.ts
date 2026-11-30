@@ -86,6 +86,7 @@ import {
   TurnItemId,
   TrimmedNonEmptyString,
   managedRuntimeModeCeilingMessage,
+  NEEDS_YOU_THREAD_TAG,
 } from "@t3tools/contracts";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
@@ -16451,6 +16452,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               };
         cancelUnsettledEffects = yield* dispatchMessage(dispatched, events, effects);
         yield* recordSubagentFollowup(dispatched, events).pipe(mapDispatchError(command));
+        // The user answering is what a needs-you flag waits for.
+        if (command.createdBy === "user" && thread.tags?.includes(NEEDS_YOU_THREAD_TAG)) {
+          yield* dispatchThreadMutation(
+            {
+              type: "thread.tag.set",
+              commandId: CommandId.make(`${command.commandId}:needs-you-cleared`),
+              threadId: command.threadId,
+              tag: NEEDS_YOU_THREAD_TAG,
+              tagged: false,
+            },
+            events,
+            effects,
+          );
+        }
         break;
       }
       case "notification.delivery.accept":

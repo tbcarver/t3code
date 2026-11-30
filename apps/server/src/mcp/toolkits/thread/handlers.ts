@@ -6,6 +6,7 @@ import {
   type RunId,
   OrchestratorMcpFailure,
   type OrchestrationV2Command,
+  NEEDS_YOU_THREAD_TAG,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import { modelSelectionCommandType } from "@t3tools/shared/model";
@@ -440,6 +441,15 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           break;
         case "mark_unread":
           command = { ...common, type: "thread.mark-unread" };
+          break;
+        case "needs_you":
+        case "clear_needs_you":
+          command = {
+            ...common,
+            type: "thread.tag.set",
+            tag: NEEDS_YOU_THREAD_TAG,
+            tagged: input.action === "needs_you",
+          };
           break;
         case "pin": {
           // Always send a key, as the client does: the reducer ignores it for a
