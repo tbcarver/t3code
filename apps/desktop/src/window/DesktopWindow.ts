@@ -894,7 +894,30 @@ export const make = Effect.gen(function* () {
     window.on("move", scheduleBoundsPersist);
     window.on("maximize", scheduleBoundsPersist);
     window.on("unmaximize", scheduleBoundsPersist);
-    window.on("close", () => {
+    // The title-bar X sits beside the panel toggles, so closing the app by mistake is easy.
+    // macOS keeps running when its window closes, and app quits set `quitting` first.
+    let closeConfirmed = false;
+    window.on("close", (event) => {
+      if (
+        environment.platform !== "darwin" &&
+        !closeConfirmed &&
+        !Effect.runSync(Ref.get(desktopState.quitting))
+      ) {
+        const choice = Electron.dialog.showMessageBoxSync(window, {
+          type: "question",
+          buttons: [m(msg("Quit")), m(msg("Cancel"))],
+          defaultId: 1,
+          cancelId: 1,
+          noLink: true,
+          title: environment.displayName,
+          message: m(msg("Are you sure you want to quit?")),
+        });
+        if (choice !== 0) {
+          event.preventDefault();
+          return;
+        }
+        closeConfirmed = true;
+      }
       runFork(flushBoundsPersist);
     });
 
