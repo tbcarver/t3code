@@ -1477,13 +1477,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       </SharedTooltipTrigger>
     ) : null;
   // The status takes the time's place, wherever the layout puts the time.
+  // Sits left of the status so Done, the time, Woke and the row's hover controls stay usable.
+  const needsYouBadge = needsYou ? (
+    <span className="mr-1.5 inline-flex shrink-0 items-center gap-1 self-center font-semibold text-blue-700 text-xs dark:text-blue-400">
+      <span aria-hidden>✋</span>
+      {gt("You", { $context: "sidebar thread badge: the thread needs the user's decision" })}
+    </span>
+  ) : null;
   const statusNode = pendingSync ? (
     <PendingSyncLabel />
-  ) : needsYou ? (
-    <span className="inline-flex items-center gap-1 font-semibold text-blue-700 dark:text-blue-400">
-      <span aria-hidden>✋</span>
-      {gt("Needs you", { $context: "sidebar thread status" })}
-    </span>
   ) : topStatus ? (
     isWokeStatus ? (
       <SharedTooltipTrigger
@@ -1597,9 +1599,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "time":
         return (
           // Inline, the status shrinks last rather than spilling, and its icon matches the line's text.
-          <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
-            {statusNode ?? activityTime}
-          </span>
+          <>
+            {needsYouBadge}
+            <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
+              {statusNode ?? activityTime}
+            </span>
+          </>
         );
       case "title":
         return (
@@ -1996,12 +2001,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {hostPressureIcon}
               {renderLine("top", topTokens.slice(leadingTopTokens))}
             </div>
+            {!sortable?.isDragging && statusInSlot && needsYouBadge ? (
+              <span className="ml-auto flex self-center">{needsYouBadge}</span>
+            ) : null}
             {sortable?.isDragging ? (
               dragDestination
             ) : (
               <span
                 className={cn(
-                  "group/sidebar-status-slot relative ml-auto flex h-5 shrink-0 items-stretch justify-end text-xs",
+                  "group/sidebar-status-slot relative flex h-5 shrink-0 items-stretch justify-end text-xs",
+                  !(statusInSlot && needsYouBadge) && "ml-auto",
                   // Room for the time or status only when the slot shows one.
                   statusInSlot && "min-w-8",
                   props.sweepAction !== null && "hidden",
