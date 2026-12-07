@@ -1511,8 +1511,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // Sits left of the status so Done, the time, Woke and the row's hover controls stay usable.
   const needsYouBadge = needsYou ? (
     <span className="mr-1.5 inline-flex shrink-0 items-center gap-1 self-center font-semibold text-blue-700 text-xs dark:text-blue-400">
-      <span aria-hidden>✋</span>
-      {gt("You", { $context: "sidebar thread badge: the thread needs the user's decision" })}
+      <span role="img" aria-label={gt`Needs you`}>
+        ✋
+      </span>
     </span>
   ) : null;
   const statusNode = pendingSync ? (
