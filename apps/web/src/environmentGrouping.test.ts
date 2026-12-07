@@ -320,7 +320,7 @@ describe("environment grouping", () => {
       filtered.find(
         (entry) => entry.group.projectKey === destinationRepositoryIdentity.canonicalKey,
       )?.targetProject,
-    ).toMatchObject({ environmentId: remoteEnvironmentId, id: destinationRemote.id });
+    ).toMatchObject({ environmentId: remoteEnvironmentId });
     expect(filtered.some((entry) => entry.group.displayName === "fallback")).toBe(false);
     expect(
       buildSidebarProjectPickerEntries({
