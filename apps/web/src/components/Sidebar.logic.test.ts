@@ -4,6 +4,7 @@ import { isThreadWorking as isSidebarThreadWorking } from "@t3tools/client-runti
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import { AsyncResult } from "effect/reactivity";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import {
   hasUnseenCompletion,
   resolveThreadListStatus,
@@ -43,6 +44,32 @@ import { makeThreadFixture, type ThreadFixtureOverrides } from "../test-fixtures
 import { resolveSidebarRouteReveal } from "./sidebar/routeReveal";
 
 const localEnvironmentId = EnvironmentId.make("environment-local");
+
+describe("sidebar environment filtering", () => {
+  const remoteEnvironmentId = EnvironmentId.make("environment-remote");
+  const local = {
+    ...makeThreadFixture({ id: ThreadId.make("local") }),
+    environmentId: localEnvironmentId,
+  };
+  const remote = {
+    ...makeThreadFixture({ id: ThreadId.make("remote") }),
+    environmentId: remoteEnvironmentId,
+  };
+
+  it("excludes an environment independently of project scope", () => {
+    expect(
+      filterVisibleThreadListThreads([local, remote], {
+        excludedEnvironmentIds: new Set([remoteEnvironmentId]),
+      }),
+    ).toEqual([local]);
+    expect(
+      filterVisibleThreadListThreads([local, remote], {
+        scopedProjectKeys: new Set([`${remoteEnvironmentId}:${remote.projectId}`]),
+        excludedEnvironmentIds: new Set([remoteEnvironmentId]),
+      }),
+    ).toEqual([]);
+  });
+});
 
 describe("deleteSelectedThreadEntries", () => {
   const entries = [{ threadKey: "one" }, { threadKey: "two" }, { threadKey: "three" }] as const;
@@ -741,7 +768,7 @@ describe("resolveSidebarRouteReveal", () => {
   const hiddenKey = "environment-test:thread-test";
   const findThread = (key: string) => (key === hiddenKey ? hidden : undefined);
 
-  it("widens the scope for a newly opened thread the scope hides", () => {
+  it.each([false, true])("only widens for a visible environment (excluded: %s)", (excluded) => {
     expect(
       resolveSidebarRouteReveal({
         reveal: { observedKey: "environment-test:other", pendingKey: null },
@@ -750,9 +777,10 @@ describe("resolveSidebarRouteReveal", () => {
         isSearching: false,
         scopedProjectKeys,
         delegatedUnderParent: new Set(),
+        excludedEnvironmentIds: excluded ? new Set([hidden.environmentId]) : new Set(),
         findThread,
       }),
-    ).toEqual({ pendingKey: hiddenKey, widensScope: true });
+    ).toEqual({ pendingKey: hiddenKey, widensScope: !excluded });
   });
 });
 

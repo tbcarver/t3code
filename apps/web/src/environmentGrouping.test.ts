@@ -3,6 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildSidebarProjectPickerEntries,
   buildSidebarProjectSnapshots,
+  resolveSidebarProjectScopeKey,
+  filterSidebarProjectScopeKeysByEnvironment,
+  toggleSidebarProjectScopeKey,
 } from "./sidebarProjectGrouping";
 import type { Project } from "./types";
 
@@ -40,6 +43,145 @@ function makeProject(overrides: Partial<Project> = {}): Project {
 }
 
 describe("environment grouping", () => {
+  it("suspends a project scope when its last visible environment member disappears", () => {
+    const local = makeProject({ repositoryIdentity });
+    const remote = makeProject({
+      id: ProjectId.make("remote-project"),
+      environmentId: remoteEnvironmentId,
+      repositoryIdentity,
+    });
+    const input = {
+      settings: defaultGroupingSettings,
+      primaryEnvironmentId,
+      resolveEnvironmentLabel: () => null,
+    };
+    const groups = buildSidebarProjectSnapshots({ ...input, projects: [local, remote] });
+    const key = groups[0]!.projectKey;
+    const environmentIds = [primaryEnvironmentId, remoteEnvironmentId];
+    const scope = {
+      key,
+      environmentIds,
+      previousExcludedEnvironmentIds: new Set<EnvironmentId>(),
+      excludedEnvironmentIds: new Set([remoteEnvironmentId]),
+    };
+    expect(resolveSidebarProjectScopeKey({ ...scope, groups })).toBe(key);
+    const persistedKeys = [key, "unloaded-project"];
+    expect(
+      filterSidebarProjectScopeKeysByEnvironment({
+        ...scope,
+        groups,
+        keys: persistedKeys,
+      }),
+    ).toEqual(persistedKeys);
+
+    for (const steps of [
+      [new Set(environmentIds), new Set([primaryEnvironmentId])],
+      [new Set<EnvironmentId>(), new Set([primaryEnvironmentId])],
+    ]) {
+      let keys = persistedKeys;
+      let previousExcludedEnvironmentIds = scope.excludedEnvironmentIds;
+      for (const excludedEnvironmentIds of steps) {
+        keys = filterSidebarProjectScopeKeysByEnvironment({
+          ...scope,
+          groups,
+          keys,
+          previousExcludedEnvironmentIds,
+          excludedEnvironmentIds,
+        });
+        expect(keys).toEqual(persistedKeys);
+        previousExcludedEnvironmentIds = excludedEnvironmentIds;
+      }
+      expect(
+        resolveSidebarProjectScopeKey({
+          groups,
+          key,
+          excludedEnvironmentIds: previousExcludedEnvironmentIds,
+        }),
+      ).toBe(key);
+    }
+    expect(
+      resolveSidebarProjectScopeKey({
+        groups,
+        key,
+        excludedEnvironmentIds: new Set(environmentIds),
+      }),
+    ).toBeNull();
+
+    const remainingGroups = buildSidebarProjectSnapshots({ ...input, projects: [remote] });
+    expect(remainingGroups[0]!.projectKey).toBe(key);
+    expect(resolveSidebarProjectScopeKey({ ...scope, groups: remainingGroups })).toBeNull();
+    expect(
+      filterSidebarProjectScopeKeysByEnvironment({
+        ...scope,
+        groups: remainingGroups,
+        environmentIds,
+        keys: persistedKeys,
+      }),
+    ).toEqual(["unloaded-project"]);
+    expect(
+      filterSidebarProjectScopeKeysByEnvironment({
+        groups: remainingGroups,
+        environmentIds,
+        keys: persistedKeys,
+        previousExcludedEnvironmentIds: scope.excludedEnvironmentIds,
+        excludedEnvironmentIds: new Set([
+          remoteEnvironmentId,
+          EnvironmentId.make("unrelated-environment"),
+        ]),
+      }),
+    ).toEqual(persistedKeys);
+    expect(
+      filterSidebarProjectScopeKeysByEnvironment({
+        groups: remainingGroups,
+        environmentIds,
+        keys: persistedKeys,
+        previousExcludedEnvironmentIds: scope.excludedEnvironmentIds,
+        excludedEnvironmentIds: new Set(),
+      }),
+    ).toEqual(persistedKeys);
+    expect(
+      resolveSidebarProjectScopeKey({ groups: remainingGroups, key, canClearMissingScope: true }),
+    ).toBe(key);
+    expect(
+      resolveSidebarProjectScopeKey({
+        ...scope,
+        groups: remainingGroups,
+        excludedEnvironmentIds: new Set(),
+      }),
+    ).toBe(key);
+  });
+
+  it("preserves suspended and unloaded scopes when toggling another project", () => {
+    const remote = makeProject({ environmentId: remoteEnvironmentId, repositoryIdentity });
+    const local = makeProject({ id: ProjectId.make("other-project"), workspaceRoot: "/other" });
+    const groups = buildSidebarProjectSnapshots({
+      projects: [remote, local],
+      settings: defaultGroupingSettings,
+      primaryEnvironmentId,
+      resolveEnvironmentLabel: () => null,
+    });
+    const suspendedKey = groups.find(
+      (group) => group.environmentId === remoteEnvironmentId,
+    )!.projectKey;
+    const key = groups.find((group) => group.environmentId === primaryEnvironmentId)!.projectKey;
+    const savedKeys = [suspendedKey, "unloaded-project"];
+    const input = {
+      groups,
+      key,
+      settings: defaultGroupingSettings,
+      excludedEnvironmentIds: new Set([remoteEnvironmentId]),
+    };
+    const selectedKeys = toggleSidebarProjectScopeKey({
+      ...input,
+      keys: savedKeys,
+      activeKeys: [],
+    });
+    expect(selectedKeys).toEqual([...savedKeys, key]);
+    expect(
+      toggleSidebarProjectScopeKey({ ...input, keys: selectedKeys, activeKeys: [key] }),
+    ).toEqual(savedKeys);
+  });
+
   it("dedupes stale project rows before logical grouping", () => {
     const staleWithoutRepositoryIdentity = makeProject({
       id: ProjectId.make("project-stale"),
@@ -169,5 +311,31 @@ describe("environment grouping", () => {
       environmentId: primaryEnvironmentId,
       id: fallbackPrimary.id,
     });
+    const filtered = buildSidebarProjectPickerEntries({
+      groups,
+      preferredProjectRef: null,
+      excludedEnvironmentIds: new Set([primaryEnvironmentId]),
+    });
+    expect(
+      filtered.find(
+        (entry) => entry.group.projectKey === destinationRepositoryIdentity.canonicalKey,
+      )?.targetProject,
+    ).toMatchObject({ environmentId: remoteEnvironmentId, id: destinationRemote.id });
+    expect(filtered.some((entry) => entry.group.displayName === "fallback")).toBe(false);
+    expect(
+      buildSidebarProjectPickerEntries({
+        groups,
+        preferredProjectRef: null,
+        excludedEnvironmentIds: new Set([remoteEnvironmentId]),
+      }).find((entry) => entry.group.projectKey === destinationRepositoryIdentity.canonicalKey)
+        ?.targetProject,
+    ).toMatchObject({ environmentId: primaryEnvironmentId, id: destinationPrimary.id });
+    expect(
+      buildSidebarProjectPickerEntries({
+        groups,
+        preferredProjectRef: null,
+        excludedEnvironmentIds: new Set([primaryEnvironmentId, remoteEnvironmentId]),
+      }),
+    ).toEqual([]);
   });
 });

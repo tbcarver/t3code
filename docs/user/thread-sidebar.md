@@ -31,6 +31,20 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 - **Change project folder** opens the folder picker on the thread's machine. Threads that use the project folder pick up the new path. For a thread in a missing worktree, **Choose folder** changes that thread's workspace.
 - **Continue without project** moves only this thread to an empty folder managed by T3 Code. Use **Move to project…** when you want to attach it to a project again.
 
+## Filter the thread list
+
+On web and desktop, open the filter beside Search to choose a project. Expand
+**All environments** at the bottom to select one or more environments. The
+project list and threads follow both filters, including drafts and sidebar search.
+Collapsing the environment choices keeps the filter active; **All environments**
+restores every environment. Your choices are saved on this client across reloads,
+including when an environment goes offline. Newly connected environments are shown
+by default.
+If you deselect every environment for the selected project, the project filter
+resets to **All projects** while other environments remain selected. With no
+environments selected, your project choice is kept and returns when you check
+an environment that contains it.
+
 ## Sidebar layout and organization
 
 - **Resize or hide** (web/desktop): Drag the sidebar's right edge past its minimum width to hide it; hover the left window edge and click or drag the handle to bring it back.

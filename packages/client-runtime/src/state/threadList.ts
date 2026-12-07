@@ -45,6 +45,7 @@ export interface FilterVisibleThreadListOptions {
   readonly environmentId?: EnvironmentId | null | undefined;
   readonly scopedProjectKeys?: ReadonlySet<string> | null | undefined;
   readonly delegatedUnderParent?: ReadonlySet<string> | undefined;
+  readonly excludedEnvironmentIds?: ReadonlySet<string> | undefined;
 }
 
 const EMPTY_KEYS: ReadonlySet<string> = new Set();
@@ -115,6 +116,7 @@ export function filterVisibleThreadListThreads<T extends VisibleThreadListThread
         delegatedUnderParent,
       ) &&
       (environmentId === null || thread.environmentId === environmentId) &&
+      !options.excludedEnvironmentIds?.has(thread.environmentId) &&
       (scopedProjectKeys === null ||
         scopedProjectKeys.has(`${thread.environmentId}:${thread.projectId}`)),
   );
@@ -182,6 +184,7 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
   readonly environmentId?: EnvironmentId | null | undefined;
   readonly scopedProjectKeys?: ReadonlySet<string> | null | undefined;
   readonly delegatedUnderParent?: ReadonlySet<string> | undefined;
+  readonly excludedEnvironmentIds?: ReadonlySet<string> | undefined;
   readonly snoozeEnvironmentIds?: EnvironmentLookup | undefined;
   readonly settlementEnvironmentIds?: EnvironmentLookup | undefined;
   /** Settled threads with queued offline outbox messages stay out of Settled. */
@@ -218,6 +221,7 @@ export function partitionThreadList<T extends PartitionableThread>(
     environmentId: input.environmentId,
     scopedProjectKeys: input.scopedProjectKeys,
     delegatedUnderParent: input.delegatedUnderParent,
+    excludedEnvironmentIds: input.excludedEnvironmentIds,
   });
   const workingShelfEnabled = input.workingShelfEnabled === true;
   const checkWorking = input.isWorking ?? isThreadWorking;

@@ -99,6 +99,7 @@ function resolveSidebarProjectScopeKey(input: {
   readonly key: string | null;
   readonly settings?: ProjectGroupingSettings;
   readonly canClearMissingScope?: boolean;
+  readonly excludedEnvironmentIds?: ReadonlySet<EnvironmentId>;
 }): string | null {
   if (input.key === null) return null;
   const group =
@@ -109,6 +110,14 @@ function resolveSidebarProjectScopeKey(input: {
         resolveScratchProjectScopeKey(input.key, candidate.memberProjects, input.settings) ===
           candidate.projectKey,
     );
+  const excludedIds = input.excludedEnvironmentIds;
+  if (
+    group &&
+    excludedIds &&
+    group.memberProjectRefs.every((ref) => excludedIds.has(ref.environmentId))
+  ) {
+    return null;
+  }
   return group?.projectKey ?? (input.canClearMissingScope ? null : input.key);
 }
 
@@ -117,10 +126,45 @@ export function resolveSidebarProjectScopeKeys(input: {
   readonly keys: ReadonlyArray<string>;
   readonly settings?: ProjectGroupingSettings;
   readonly canClearMissingScope?: boolean;
+  readonly excludedEnvironmentIds?: ReadonlySet<EnvironmentId>;
 }): string[] {
   return [
     ...new Set(input.keys.flatMap((key) => resolveSidebarProjectScopeKey({ ...input, key }) ?? [])),
   ];
+}
+
+export function filterSidebarProjectScopeKeysByEnvironment(input: {
+  readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
+  readonly environmentIds: readonly EnvironmentId[];
+  readonly keys: readonly string[];
+  readonly settings?: ProjectGroupingSettings;
+  readonly previousExcludedEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
+}): string[] {
+  if (input.environmentIds.every((id) => input.excludedEnvironmentIds.has(id))) {
+    return [...input.keys];
+  }
+  return input.keys.filter(
+    (key) =>
+      resolveSidebarProjectScopeKey({
+        ...input,
+        key,
+        excludedEnvironmentIds: input.previousExcludedEnvironmentIds,
+      }) === null || resolveSidebarProjectScopeKey({ ...input, key }) !== null,
+  );
+}
+
+export function toggleSidebarProjectScopeKey(input: {
+  readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
+  readonly keys: readonly string[];
+  readonly activeKeys: readonly string[];
+  readonly key: string;
+  readonly settings?: ProjectGroupingSettings;
+  readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
+}): string[] {
+  return input.activeKeys.includes(input.key)
+    ? input.keys.filter((key) => resolveSidebarProjectScopeKey({ ...input, key }) !== input.key)
+    : [...new Set([...input.keys, input.key])];
 }
 
 export function buildPhysicalToLogicalProjectKeyMap(input: {
@@ -220,12 +264,18 @@ export function buildSidebarProjectSnapshots(
 export function buildSidebarProjectPickerEntries(input: {
   groups: ReadonlyArray<SidebarProjectSnapshot>;
   preferredProjectRef: ScopedProjectRef | null;
+  excludedEnvironmentIds?: ReadonlySet<EnvironmentId>;
 }) {
   const preferredProjectRef = input.preferredProjectRef;
   const entries = input.groups.flatMap((group): SidebarProjectPickerEntry[] => {
-    const members = group.memberProjects.filter(isPickableProjectMember);
+    const excludedIds = input.excludedEnvironmentIds;
+    const members = group.memberProjects.filter(
+      (project) =>
+        isPickableProjectMember(project) && !excludedIds?.has(project.environmentId),
+    );
     const isPreferred = preferredProjectRef
-      ? group.memberProjectRefs.some(
+      ? !excludedIds?.has(preferredProjectRef.environmentId) &&
+        group.memberProjectRefs.some(
           (projectRef) =>
             projectRef.environmentId === preferredProjectRef.environmentId &&
             projectRef.projectId === preferredProjectRef.projectId,

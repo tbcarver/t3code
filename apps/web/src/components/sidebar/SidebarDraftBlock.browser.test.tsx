@@ -14,10 +14,16 @@ const NO_TERMINAL_LABELS: ReadonlyMap<string, string> = new Map();
 function DraftBlock(props: {
   routeDraftId?: string | null;
   terminalLabels?: ReadonlyMap<string, string>;
+  excludedEnvironmentIds?: ReadonlySet<EnvironmentId>;
 }) {
   const routeDraftId = props.routeDraftId ?? null;
   const terminalLabels = props.terminalLabels ?? NO_TERMINAL_LABELS;
-  const { draftIds, routeDraftComposer } = useSidebarDrafts(null, routeDraftId, terminalLabels);
+  const { draftIds, routeDraftComposer } = useSidebarDrafts(
+    null,
+    routeDraftId,
+    terminalLabels,
+    props.excludedEnvironmentIds,
+  );
   return (
     <SidebarDraftBlock
       draftIds={draftIds}
@@ -49,13 +55,14 @@ it("keeps draft previews current through edits, promotion and removal", async ()
   const draftId = DraftId.make("draft-preview");
   const threadId = ThreadId.make("draft-preview-thread");
   const onRender = vi.fn();
-  await using screen = await render(
+  const draftBlock = (excludedIds: ReadonlySet<EnvironmentId> = new Set()) => (
     <Profiler id="draft-block" onRender={onRender}>
       <ul>
-        <DraftBlock />
+        <DraftBlock excludedEnvironmentIds={excludedIds} />
       </ul>
-    </Profiler>,
+    </Profiler>
   );
+  await using screen = await render(draftBlock());
   const row = screen.getByTestId("sidebar-draft-row");
   await expect.element(row).not.toBeInTheDocument();
 
@@ -63,6 +70,10 @@ it("keeps draft previews current through edits, promotion and removal", async ()
     initial.setProjectDraftThreadId(projectRef, draftId, { threadId });
     initial.setPrompt(draftId, "First draft preview");
   });
+  await expect.element(row).toHaveAccessibleName("First draft preview, Unsent draft");
+  await screen.rerender(draftBlock(new Set([environmentId])));
+  await expect.element(row).not.toBeInTheDocument();
+  await screen.rerender(draftBlock());
   await expect.element(row).toHaveAccessibleName("First draft preview, Unsent draft");
 
   const rendersBeforeOtherComposer = onRender.mock.calls.length;
