@@ -93,6 +93,7 @@ export function useDictationShortcut(input: ShortcutInput) {
   const id = useRef(Symbol("dictation-target"));
   const subscribeKeys = input.subscribeKeys;
   const mode = useClientSettings((settings) => settings.voiceShortcutMode);
+  const ctrlAltHold = useClientSettings((settings) => settings.voiceCtrlAltHold);
   const current = useRef(input);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes committed actions to the window keyboard listener and shortcut registry
   useEffect(() => {
@@ -105,6 +106,7 @@ export function useDictationShortcut(input: ShortcutInput) {
     modifiers: string[];
     startedAt: number;
     mode: typeof mode;
+    ctrlAlt?: boolean;
     starting: Promise<void>;
   } | null>(null);
 
@@ -149,6 +151,36 @@ export function useDictationShortcut(input: ShortcutInput) {
         pressed.current = null;
         generation.current += 1;
         speech.cancel();
+        return;
+      }
+      // Tyler build: Ctrl+Alt held alone dictates; any other key during it is a chord, so cancel.
+      if (pressed.current?.ctrlAlt && event.key !== "Control" && event.key !== "Alt") {
+        pressed.current = null;
+        generation.current += 1;
+        speech.cancel();
+        return;
+      }
+      if (
+        ctrlAltHold &&
+        (event.key === "Control" || event.key === "Alt") &&
+        event.ctrlKey &&
+        event.altKey &&
+        !event.shiftKey &&
+        !event.metaKey
+      ) {
+        if (event.repeat || pressed.current) return;
+        if (speech.state.phase !== "idle" && speech.state.phase !== "error") return;
+        if (!speech.available || current.current.disabled) return;
+        generation.current += 1;
+        pressed.current = {
+          generation: generation.current,
+          code: event.key,
+          modifiers: ["Control", "Alt"],
+          startedAt: performance.now(),
+          mode: "hold",
+          ctrlAlt: true,
+          starting: speech.start(),
+        };
         return;
       }
       const { keybindings, terminalOpen, modelPickerOpen, disabled } = current.current;
@@ -208,7 +240,7 @@ export function useDictationShortcut(input: ShortcutInput) {
       window.removeEventListener("keyup", finish, true);
       window.removeEventListener("blur", onBlur);
     };
-  }, [mode, subscribeKeys]);
+  }, [mode, ctrlAltHold, subscribeKeys]);
 
   return shortcutLabelForCommand(input.keybindings, "composer.dictation", {
     context: { terminalFocus: false, terminalOpen: input.terminalOpen },

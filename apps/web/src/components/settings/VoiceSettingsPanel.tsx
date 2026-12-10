@@ -1441,6 +1441,17 @@ export function VoiceSettingsPanel() {
             </Select>
           }
         />
+        <SettingsRow
+          title={gt("Hold Ctrl+Alt to dictate")}
+          description={gt("Hold Ctrl and Alt alone to dictate; release either to stop.")}
+          control={
+            <Switch
+              aria-label={gt("Hold Ctrl+Alt to dictate")}
+              checked={settings.voiceCtrlAltHold}
+              onCheckedChange={(checked) => void updateClientSettings({ voiceCtrlAltHold: checked })}
+            />
+          }
+        />
       </SettingsSection>
 
       <SettingsSection id="voice-transcription" title={gt`Transcription`}>
