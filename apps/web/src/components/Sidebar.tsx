@@ -1291,7 +1291,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         settings: projectGroupingSettings,
         excludedEnvironmentIds,
       }),
-    );
+    ),
+  );
   // The widened scope outlives the reveal, so it is written back to the persisted
   // scope. Route changes arrive from history, links and the palette, and only this
   // component holds the project groups that decide a widening, so no single

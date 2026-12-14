@@ -39,7 +39,7 @@ jobs:
         run: vp run --filter @t3tools/desktop ensure:electron
 
       - name: Typecheck
-        run: vpr typecheck
+        run: vp run check
 
       - name: Web tests
         if: ${{ !cancelled() }}
