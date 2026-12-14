@@ -6,7 +6,7 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { BanIcon, CheckIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+import { CheckIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -40,7 +40,7 @@ import { TooltipScrollDismissArea } from "../ui/tooltip";
 import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
 import { cn } from "~/lib/utils";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-import { SidebarEnvironmentFilter } from "./SidebarEnvironmentFilter";
+import { SidebarEnvironmentFilterButton } from "./SidebarEnvironmentFilter";
 
 const ALL_PROJECTS_SCOPE_VALUE = "all";
 
@@ -81,8 +81,6 @@ export interface SidebarProjectScopeMenuProps {
   readonly onOpenAddProject: () => void;
   readonly environments: readonly { readonly environmentId: EnvironmentId; readonly label: string }[];
   readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
-  readonly selectedEnvironments: readonly { readonly environmentId: EnvironmentId; readonly label: string }[];
-  readonly environmentFilterActive: boolean;
   readonly showEnvironmentFilter: boolean;
   readonly onChangeEnvironmentFilter: (excludedIds: ReadonlySet<EnvironmentId>) => void;
 }
@@ -105,8 +103,6 @@ export function SidebarProjectScopeMenu({
   onOpenAddProject,
   environments,
   excludedEnvironmentIds,
-  selectedEnvironments,
-  environmentFilterActive,
   showEnvironmentFilter,
   onChangeEnvironmentFilter,
 }: SidebarProjectScopeMenuProps) {
@@ -214,6 +210,7 @@ export function SidebarProjectScopeMenu({
   };
 
   return (
+    <>
     <Combobox
       items={orderedKeys}
       filteredItems={filteredKeys}
@@ -260,52 +257,17 @@ export function SidebarProjectScopeMenu({
       <ComboboxTrigger
         render={
           <SidebarHeaderIconButton
-            className={environmentFilterActive ? "w-auto" : undefined}
             label={
               (scopedProjectGroups.length > 0
                 ? gt`Projects: ${{
                     projects: scopedProjectGroups.map((project) => project.displayName).join(", "),
                   }}`
-                : gt`Projects`) +
-              (environmentFilterActive
-                ? gt` (environments: ${{
-                    environments:
-                      selectedEnvironments.map((environment) => environment.label).join(", ") ||
-                      "none",
-                  }})`
-                : "")
+                : gt`Projects`)
             }
           />
         }
       >
-        {environmentFilterActive ? (
-          <span className="flex shrink-0 items-center gap-1 px-1.5">
-            {scopedProjectGroups[0] ? (
-              <ProjectFavicon project={scopedProjectGroups[0]} className="size-4" />
-            ) : (
-              <FolderIcon className="size-4" />
-            )}
-            {selectedEnvironments.length === 0 ? (
-              <BanIcon aria-hidden className="size-4" />
-            ) : (
-              <>
-                {selectedEnvironments.slice(0, 2).map((environment) => (
-                  <EnvironmentMachineIcon
-                    key={environment.environmentId}
-                    aria-hidden
-                    kind={environmentMachineById.get(environment.environmentId) ?? "server"}
-                    className="size-4"
-                  />
-                ))}
-                {selectedEnvironments.length > 2 ? (
-                  <span aria-hidden className="text-xs">
-                    +
-                  </span>
-                ) : null}
-              </>
-            )}
-          </span>
-        ) : scopedProjectGroups.length > 1 ? (
+        {scopedProjectGroups.length > 1 ? (
           <span className="flex shrink-0">
             {scopedProjectGroups.slice(0, 2).map((project, index) => (
               <span
@@ -340,7 +302,7 @@ export function SidebarProjectScopeMenu({
       {/* Refocusing the trigger after a pointer close shows its focus ring and opens its tooltip. */}
       <ComboboxPopup
         align="start"
-        maxHeight={showEnvironmentFilter ? "available" : "default"}
+        maxHeight="default"
         collisionAvoidance={{ side: "flip", align: "shift" }}
         className="w-[min(18rem,var(--available-width))] overflow-hidden"
         finalFocus={(closeType) => closeType === "keyboard"}
@@ -389,7 +351,7 @@ export function SidebarProjectScopeMenu({
         <ComboboxEmpty>
           <T>No matching projects.</T>
         </ComboboxEmpty>
-        <div className={cn("flex min-h-14 flex-1", showEnvironmentFilter && "max-h-72")}>
+        <div className={"flex min-h-14 flex-1"}>
         <VirtualizedComboboxList
           items={filteredKeys}
           controller={combobox}
@@ -497,16 +459,17 @@ export function SidebarProjectScopeMenu({
           }}
         />
         </div>
-        {showEnvironmentFilter ? (
-          <SidebarEnvironmentFilter
-            environments={environments}
-            excludedEnvironmentIds={excludedEnvironmentIds}
-            machineByEnvironmentId={environmentMachineById}
-            primaryEnvironmentId={primaryEnvironmentId}
-            onChange={onChangeEnvironmentFilter}
-          />
-        ) : null}
       </ComboboxPopup>
     </Combobox>
+    {showEnvironmentFilter ? (
+      <SidebarEnvironmentFilterButton
+        environments={environments}
+        excludedEnvironmentIds={excludedEnvironmentIds}
+        machineByEnvironmentId={environmentMachineById}
+        primaryEnvironmentId={primaryEnvironmentId}
+        onChange={onChangeEnvironmentFilter}
+      />
+    ) : null}
+    </>
   );
 }

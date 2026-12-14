@@ -3696,8 +3696,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onOpenAddProject={openAddProjectCommandPalette}
                   environments={environments}
                   excludedEnvironmentIds={excludedEnvironmentIds}
-                  selectedEnvironments={selectedEnvironments}
-                  environmentFilterActive={environmentFilterActive}
                   showEnvironmentFilter={showEnvironmentFilter}
                   onChangeEnvironmentFilter={changeEnvironmentFilter}
                 />
