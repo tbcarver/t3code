@@ -119,7 +119,7 @@ jobs:
       # the repo's pinned engines.node.
       - name: Build CLI single-executable
         env:
-          VP_NODE_VERSION: "26.13.1"
+          VP_NODE_VERSION: "26.14.0"
         run: node apps/server/scripts/cli.ts build-exe --verbose
 
       - name: Build resource monitor
