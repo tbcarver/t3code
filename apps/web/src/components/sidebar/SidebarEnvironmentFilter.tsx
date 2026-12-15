@@ -98,11 +98,13 @@ function SidebarEnvironmentFilterList(props: EnvironmentFilterProps) {
       </label>
       <div className="mx-2 my-1 h-px bg-border/70" />
       {props.environments.map((environment) => (
-        <label
+        // Tyler build: the checkbox adds or removes one; the name shows only that one.
+        <div
           key={environment.environmentId}
-          className="flex min-h-8 cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-base hover:bg-accent sm:min-h-7 sm:text-sm"
+          className="flex min-h-8 items-center gap-2 rounded-sm px-2 py-1 text-base hover:bg-accent sm:min-h-7 sm:text-sm"
         >
           <Checkbox
+            aria-label={environment.label}
             checked={!props.excludedEnvironmentIds.has(environment.environmentId)}
             onCheckedChange={(checked) => {
               const next = new Set(props.excludedEnvironmentIds);
@@ -111,16 +113,31 @@ function SidebarEnvironmentFilterList(props: EnvironmentFilterProps) {
               props.onChange(next);
             }}
           />
-          <EnvironmentMachineIcon
-            aria-hidden
-            kind={props.machineByEnvironmentId.get(environment.environmentId) ?? "server"}
-            className="size-3.5 shrink-0 text-muted-foreground"
-          />
-          <span className="min-w-0 flex-1 truncate">{environment.label}</span>
-          {environment.environmentId === props.primaryEnvironmentId ? (
-            <span className="text-xs text-muted-foreground">{gt`This machine`}</span>
-          ) : null}
-        </label>
+          <button
+            type="button"
+            title={gt`Show only ${{ environment: environment.label }}`}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+            onClick={() =>
+              props.onChange(
+                new Set(
+                  props.environments
+                    .map((other) => other.environmentId)
+                    .filter((id) => id !== environment.environmentId),
+                ),
+              )
+            }
+          >
+            <EnvironmentMachineIcon
+              aria-hidden
+              kind={props.machineByEnvironmentId.get(environment.environmentId) ?? "server"}
+              className="size-3.5 shrink-0 text-muted-foreground"
+            />
+            <span className="min-w-0 flex-1 truncate">{environment.label}</span>
+            {environment.environmentId === props.primaryEnvironmentId ? (
+              <span className="text-xs text-muted-foreground">{gt`This machine`}</span>
+            ) : null}
+          </button>
+        </div>
       ))}
     </div>
   );
