@@ -98,7 +98,7 @@ function SidebarEnvironmentFilterList(props: EnvironmentFilterProps) {
       </label>
       <div className="mx-2 my-1 h-px bg-border/70" />
       {props.environments.map((environment) => (
-        // Tyler build: the checkbox adds or removes one; the name shows only that one.
+        // Tyler build: the checkbox adds or removes one; the name shows only that one, again shows all.
         <div
           key={environment.environmentId}
           className="flex min-h-8 items-center gap-2 rounded-sm px-2 py-1 text-base hover:bg-accent sm:min-h-7 sm:text-sm"
@@ -119,11 +119,13 @@ function SidebarEnvironmentFilterList(props: EnvironmentFilterProps) {
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
             onClick={() =>
               props.onChange(
-                new Set(
-                  props.environments
-                    .map((other) => other.environmentId)
-                    .filter((id) => id !== environment.environmentId),
-                ),
+                selected.length === 1 && selected[0]?.environmentId === environment.environmentId
+                  ? new Set()
+                  : new Set(
+                      props.environments
+                        .map((other) => other.environmentId)
+                        .filter((id) => id !== environment.environmentId),
+                    ),
               )
             }
           >
