@@ -22,7 +22,8 @@ import {
   type SnoozePreset,
 } from "../Sidebar.snooze";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
-import type { ScopedProjectRef, ThreadGroup } from "@t3tools/contracts";
+import { NEEDS_YOU_THREAD_TAG, type ScopedProjectRef, type ThreadGroup } from "@t3tools/contracts";
+import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 import { T, part, plural, useGT, useMessages } from "gt-react";
 import {
   AlarmClockOffIcon,
@@ -277,6 +278,14 @@ export function SidebarThreadGroup(props: {
     ? resolveThreadStatusPresentation(gt, { ...headingStatus, woke: false })
     : null;
   const pullRequestCount = members.filter(hasVisiblePullRequest).length;
+  // Tyler build: a collapsed group shows a member's raised hand, as its row would.
+  const needsYou =
+    collapsed &&
+    members.some((member) => {
+      if (member.source.tags?.includes(NEEDS_YOU_THREAD_TAG) !== true) return false;
+      const memberStatus = resolveThreadListRowStatus({ ...member, lastVisitedAt: undefined });
+      return memberStatus !== "preparing" && memberStatus !== "working";
+    });
   const pullRequestLabel = `${pullRequestCount}${props.outline.partial ? "+" : ""}`;
   const { listeners, node, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
@@ -356,6 +365,11 @@ export function SidebarThreadGroup(props: {
           <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-info-foreground">
             <ClockIcon className="size-3" />
             {sharedWake}
+          </span>
+        ) : null}
+        {needsYou ? (
+          <span role="img" aria-label={gt`Needs you`} className="shrink-0 text-xs">
+            ✋
           </span>
         ) : null}
         {pullRequestCount > 0 ? (
