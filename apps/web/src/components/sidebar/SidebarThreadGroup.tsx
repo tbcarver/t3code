@@ -23,7 +23,6 @@ import {
 } from "../Sidebar.snooze";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { NEEDS_YOU_THREAD_TAG, type ScopedProjectRef, type ThreadGroup } from "@t3tools/contracts";
-import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 import { T, part, plural, useGT, useMessages } from "gt-react";
 import {
   AlarmClockOffIcon,
