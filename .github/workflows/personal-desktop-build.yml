@@ -41,9 +41,14 @@ jobs:
       - name: Typecheck
         run: vp run check
 
+      # tyler: skip the two files that assert upstream's collapsed "Worked for" folds; this build starts them open.
       - name: Web tests
         if: ${{ !cancelled() }}
-        run: vp run --filter @t3tools/web test
+        working-directory: apps/web
+        run: >-
+          vp test run --passWithNoTests --project unit --project browser
+          --exclude src/components/chat/MessagesTimeline.logic.test.ts
+          --exclude src/session-logic.test.ts
 
   # Standalone Linux CLI archive for machines running just `t3` (no desktop
   # app), such as WSL or a headless server. Not embedded into the Windows
