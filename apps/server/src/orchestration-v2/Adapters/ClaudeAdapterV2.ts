@@ -1345,6 +1345,19 @@ function claudeRulesAllowMcpTool(
   );
 }
 
+/** An in-effect ask or deny rule that names this server, one of its tools, or any wildcard. */
+function claudeRulesGuardMcpServer(rules: ReadonlyArray<ClaudePermissionRule>, server: string): boolean {
+  const prefix = claudeMcpToolPrefix(server);
+  return rules.some((entry) => {
+    const name = entry.rule.split("(", 1)[0] ?? entry.rule;
+    return (
+      entry.behavior !== "allow" &&
+      entry.notInEffect !== true &&
+      (name.includes("*") || name === prefix.slice(0, -2) || name.startsWith(prefix))
+    );
+  });
+}
+
 /**
  * Claude reports `annotations` as `readOnly`/`destructive`/`openWorld`; apps expect MCP's `*Hint` names.
  * Card calls skip Claude's permission check, so `readOnlyHint`, which skips T3's prompt, needs readable
@@ -1357,8 +1370,12 @@ function claudeMcpToolForApps(
 ) {
   const annotations = tool.annotations ?? {};
   const unguarded = rules !== null && !claudeRulesMayCoverMcpTools(rules, ["ask", "deny"]);
-  // Tyler build: an allow rule for the server or tool also skips T3's card-call prompt.
-  const allowed = unguarded && claudeRulesAllowMcpTool(rules, server, tool.name);
+  // Tyler build: an allow rule for the server or tool also skips T3's card-call prompt, unless an
+  // ask or deny rule names this server or uses a wildcard (a rule for another server doesn't count).
+  const allowed =
+    rules !== null &&
+    claudeRulesAllowMcpTool(rules, server, tool.name) &&
+    !claudeRulesGuardMcpServer(rules, server);
   const readOnlyHint = allowed
     ? true
     : annotations.readOnly !== true || unguarded
