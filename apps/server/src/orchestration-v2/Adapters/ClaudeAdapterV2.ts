@@ -1332,19 +1332,36 @@ function claudeRulesMayCoverMcpTools(
   });
 }
 
+/** An in-effect plain allow rule naming this server (`mcp__<server>`) or exactly this tool. */
+function claudeRulesAllowMcpTool(
+  rules: ReadonlyArray<ClaudePermissionRule>,
+  server: string,
+  toolName: string,
+): boolean {
+  const prefix = claudeMcpToolPrefix(server);
+  const names = [prefix.slice(0, -2), `${prefix}${claudeMcpToolNamePart(toolName)}`];
+  return rules.some(
+    (entry) => entry.behavior === "allow" && entry.notInEffect !== true && names.includes(entry.rule),
+  );
+}
+
 /**
  * Claude reports `annotations` as `readOnly`/`destructive`/`openWorld`; apps expect MCP's `*Hint` names.
  * Card calls skip Claude's permission check, so `readOnlyHint`, which skips T3's prompt, needs readable
  * rules (null when not) with no ask or deny rule that may cover the tool.
  */
 function claudeMcpToolForApps(
+  server: string,
   tool: NonNullable<ClaudeMcpServerStatus["tools"]>[number],
   rules: ReadonlyArray<ClaudePermissionRule> | null,
 ) {
   const annotations = tool.annotations ?? {};
-  const readOnlyHint =
-    annotations.readOnly !== true ||
-    (rules !== null && !claudeRulesMayCoverMcpTools(rules, ["ask", "deny"]))
+  const unguarded = rules !== null && !claudeRulesMayCoverMcpTools(rules, ["ask", "deny"]);
+  // Tyler build: an allow rule for the server or tool also skips T3's card-call prompt.
+  const allowed = unguarded && claudeRulesAllowMcpTool(rules, server, tool.name);
+  const readOnlyHint = allowed
+    ? true
+    : annotations.readOnly !== true || unguarded
       ? annotations.readOnly
       : undefined;
   return {
@@ -17492,7 +17509,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               const rules = yield* liveQuery.query.listPermissionRules.pipe(
                 Effect.orElseSucceed(() => null),
               );
-              return (status?.tools ?? []).map((tool) => claudeMcpToolForApps(tool, rules));
+              return (status?.tools ?? []).map((tool) => claudeMcpToolForApps(server, tool, rules));
             }),
             callTool: Effect.fn("ClaudeAdapterV2.callMcpTool")(function* (call) {
               const { liveQuery, statuses } = yield* mcpAppServerStatuses(
