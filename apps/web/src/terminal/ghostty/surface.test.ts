@@ -652,7 +652,7 @@ describe("GhosttyTerminalSurface visibility", () => {
     expect(harness.onData.mock.calls.filter(([data]) => data === "clipboard text")).toHaveLength(3);
   });
 
-  it("leaves Ctrl+Alt+V on Windows and Ctrl+V on Linux to the terminal program", async () => {
+  it("leaves Ctrl+Alt+V on Windows and Linux to the terminal program", async () => {
     const harness = createHarness();
     const readText = vi.fn(() => Promise.resolve("echo hi"));
     vi.stubGlobal("navigator", { platform: "Win32", clipboard: { readText } });
@@ -662,9 +662,10 @@ describe("GhosttyTerminalSurface visibility", () => {
 
     vi.stubGlobal("navigator", { platform: "Linux x86_64", clipboard: { readText } });
     const linux = await harness.create({ beforeKey: () => true });
-    key(linux, "v", "KeyV", { ctrlKey: true });
+    // Tyler build: plain Ctrl+V pastes on Linux too, so only Ctrl+Alt+V reaches the program.
+    key(linux, "v", "KeyV", { ctrlKey: true, altKey: true });
 
-    expect(harness.onData.mock.calls).toEqual([["\x1b\x16"], ["\x16"]]);
+    expect(harness.onData.mock.calls).toEqual([["\x1b\x16"], ["\x1b\x16"]]);
     expect(readText).not.toHaveBeenCalled();
   });
 
