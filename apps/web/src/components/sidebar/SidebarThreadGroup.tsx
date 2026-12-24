@@ -26,12 +26,10 @@ import { observeResize } from "~/lib/observeResize";
 import { useUiStateStore } from "../../uiStateStore";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "../Sidebar.snooze";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
-import {
-  NEEDS_YOU_THREAD_TAG,
-  type ProjectIconColor,
-  type ScopedProjectRef,
-  type ThreadGroup,
-} from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type { ProjectIconColor } from "@t3tools/contracts/project";
+import { NEEDS_YOU_THREAD_TAG } from "@t3tools/contracts/threadTags";
 import { T, useGT, useMessages } from "gt-react";
 import {
   AlarmClockOffIcon,

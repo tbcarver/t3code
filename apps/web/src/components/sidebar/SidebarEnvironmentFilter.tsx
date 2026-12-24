@@ -1,4 +1,5 @@
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { BanIcon, ServerIcon } from "lucide-react";
 import { useGT } from "gt-react";
 
@@ -134,7 +135,9 @@ function SidebarEnvironmentFilterList(props: EnvironmentFilterProps) {
               kind={props.machineByEnvironmentId.get(environment.environmentId) ?? "server"}
               className="size-3.5 shrink-0 text-muted-foreground"
             />
-            <span className="min-w-0 flex-1 truncate">{environment.label}</span>
+            <span dir="auto" className="min-w-0 flex-1 truncate">
+              {environment.label}
+            </span>
             {environment.environmentId === props.primaryEnvironmentId ? (
               <span className="text-xs text-muted-foreground">{gt`This machine`}</span>
             ) : null}
